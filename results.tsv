@@ -1,0 +1,6 @@
+variant	hypothesis	prediction	measured	ratio	assertion_ok	status	notes
+V0	5-ary 8x8 cells, 4 tiles/byte, no FEC beat binary 8px cells	2.00x vs binary 8px cell	0.031250	2.0000	true	KEEP	clean round-trip exact; baseline
+V1	FEC3X reaches 0.884x QR and fixes 1 corrupted tile per triple	0.884x vs QR8px; 1/3 corrected, 2/3 not	0.010417	0.8841	true	KEEP	1-error corrected=true; 2-error byte errors=4096
+V2	16x16 cells trade density for robustness under blur	0.25x vs V0; lower byte error at blur=3	0.007813	0.2500	true	KEEP	V0 err=0.2024 vs V2 err=0.0000 (blur=3, noise=10, scale=2)
+V3	Dense base-625 packing (8 bytes -> 7 symbols) gains 25% over V0	+25% vs V0 (1.25x)	0.035714	1.1429	true	DISCARD	pre-registered rule: real gain +14.3% vs V0, pre-registered +25% missed, so DISCARD by pre-registration (no post-hoc goalpost moving), not because the variant is useless; theoretical max ~1.161x (log2(5)/8 per px)
+V4	7 symbols (add white + checkerboard) gain 21% but collapse under blur	+21% entropy (1.209x); high error	0.041663	1.2091	true	DISCARD	density 1.333x V0; blur=3 error 0.572 (expected discard)

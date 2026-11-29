@@ -1,0 +1,11 @@
+{
+  "name": "zvd-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-contained browser research demo: 5-symbol visual codec (audit of Zavodiuk claim)",
+  "scripts": {
+    "test": "node tools/headless-check.mjs && node tools/node-test.mjs",
+    "serve": "python -m http.server 8000 --directory ."
+  }
+}

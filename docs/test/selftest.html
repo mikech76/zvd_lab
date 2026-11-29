@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVD Lab — GPU self-test</title>
+<style>
+  body { background:#0e1116; color:#d7dde5; font-family:ui-sans-serif,system-ui,"Segoe UI",Arial,sans-serif; margin:0; padding:24px; line-height:1.5; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .muted { color:#8b98a9; font-size:13px; }
+  pre { background:#151b23; border:1px solid #243041; border-radius:10px; padding:14px; overflow:auto; font-size:12.5px; }
+  .ok { color:#4ade80; } .bad { color:#f87171; } .warn { color:#fbbf24; }
+  a { color:#4ea1ff; }
+  .tiles { display:flex; gap:14px; flex-wrap:wrap; margin:14px 0; }
+  .tiles div { background:#151b23; border:1px solid #243041; border-radius:10px; padding:10px; }
+  .tiles pre { background:transparent; border:0; padding:0; margin:6px 0 0; }
+</style>
+</head>
+<body>
+<h1>ZVD Lab — GPU classifier self-test</h1>
+<p class="muted">Compares WebGPU and CPU classification of the 5 canonical tiles, including polarity inversion. No network.</p>
+<div id="tiles" class="tiles"></div>
+<pre id="out">running…</pre>
+<p class="muted"><a href="../index.html">← back to ZVD Lab</a></p>
+
+<script type="module">
+import { PATTERNS, PATTERN_NAMES, TILE_PX, patternArt } from '../lib/tiles.js';
+import { classifyTilesSSD } from '../lib/bench.js';
+import { classifyTilesGPU, gpuSupported, gpuLastError } from '../lib/gpu.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let pass = 0;
+let fail = 0;
+function log(ok, msg) {
+  lines.push(`[${ok ? 'PASS' : 'FAIL'}] ${msg}`);
+  if (ok) pass++;
+  else fail++;
+  out.textContent = lines.join('\n');
+}
+function info(msg) {
+  lines.push(msg);
+  out.textContent = lines.join('\n');
+}
+
+// Render tiles as ASCII for a quick visual sanity check.
+const tilesBox = document.getElementById('tiles');
+for (let c = 0; c < 5; c++) {
+  const d = document.createElement('div');
+  const h = document.createElement('div');
+  h.textContent = `class ${c} · ${PATTERN_NAMES[c]}`;
+  const pre = document.createElement('pre');
+  pre.textContent = patternArt(PATTERNS[c]);
+  d.appendChild(h);
+  d.appendChild(pre);
+  tilesBox.appendChild(d);
+}
+
+// Build a float32 tile buffer: 50 copies of each class.
+const REPS = 50;
+const n = 5 * REPS;
+const pixels = new Float32Array(n * TILE_PX);
+const expected = new Uint8Array(n);
+const inverted = new Float32Array(n * TILE_PX);
+for (let t = 0; t < n; t++) {
+  const c = t % 5;
+  expected[t] = c;
+  const base = t * TILE_PX;
+  for (let p = 0; p < TILE_PX; p++) {
+    pixels[base + p] = PATTERNS[c][p];
+    inverted[base + p] = 1 - PATTERNS[c][p];
+  }
+}
+
+// CPU baseline.
+const t0 = performance.now();
+const cpu = classifyTilesSSD(pixels, n);
+const cpuMs = performance.now() - t0;
+let cpuErrors = 0;
+for (let t = 0; t < n; t++) if (cpu[t] !== expected[t]) cpuErrors++;
+log(cpuErrors === 0, `CPU SSD classifies ${n} clean tiles (errors=${cpuErrors}, ${cpuMs.toFixed(1)} ms)`);
+
+const cpuInv = classifyTilesSSD(inverted, n);
+let cpuInvErrors = 0;
+for (let t = 0; t < n; t++) if (cpuInv[t] !== expected[t]) cpuInvErrors++;
+log(cpuInvErrors === 0, `CPU SSD tolerates polarity inversion (errors=${cpuInvErrors})`);
+
+if (!gpuSupported()) {
+  info('');
+  log(false, 'WebGPU unavailable — ' + (gpuLastError() || 'navigator.gpu missing'));
+  info('');
+  info(`SUMMARY: pass=${pass} fail=${fail}`);
+} else {
+  try {
+    const g0 = performance.now();
+    const gpu = await classifyTilesGPU(pixels, n);
+    const gpuMs = performance.now() - g0;
+    if (!gpu) {
+      log(false, 'WebGPU present but device/adapter unavailable — ' + (gpuLastError() || 'null'));
+    } else {
+      let gpuErrors = 0;
+      for (let t = 0; t < n; t++) if (gpu[t] !== expected[t]) gpuErrors++;
+      log(gpuErrors === 0, `GPU classifies ${n} clean tiles (errors=${gpuErrors}, ${gpuMs.toFixed(1)} ms)`);
+
+      let agree = 0;
+      for (let t = 0; t < n; t++) if (gpu[t] === cpu[t]) agree++;
+      log(agree === n, `GPU agrees with CPU on all tiles (${agree}/${n})`);
+
+      const gpuInv = await classifyTilesGPU(inverted, n);
+      let gpuInvErrors = 0;
+      if (gpuInv) for (let t = 0; t < n; t++) if (gpuInv[t] !== expected[t]) gpuInvErrors++;
+      log(!!gpuInv && gpuInvErrors === 0, `GPU tolerates polarity inversion (errors=${gpuInvErrors})`);
+      info('');
+      info(`GPU: ${gpuMs.toFixed(2)} ms for ${n} tiles (${(n / gpuMs * 1000).toFixed(0)} tiles/s)`);
+    }
+  } catch (e) {
+    log(false, 'GPU test threw: ' + (e && e.message ? e.message : e));
+  }
+  info('');
+  info(`SUMMARY: pass=${pass} fail=${fail}`);
+}
+</script>
+</body>
+</html>
