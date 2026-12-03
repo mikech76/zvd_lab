@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <title>ZVD-120D · геодезический роутер · clean-room demo</title>
 <script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');</script>
 <style>html.embed header{padding:0 0 10px;border-bottom:0}html.embed header .topbar>div:first-child{display:none}html.embed header .topbar{justify-content:flex-start}html.embed main{padding-top:0}</style>
@@ -1422,8 +1423,8 @@
         const dx = e.clientX - state.dragX;
         const dy = e.clientY - state.dragY;
         state.moved += Math.abs(dx) + Math.abs(dy);
-        state.rotY += dx * 0.006;
-        state.rotX = clamp(state.rotX + dy * 0.005, -1.2, 1.2);
+        state.rotY -= dx * 0.006;
+        state.rotX = clamp(state.rotX - dy * 0.005, -1.2, 1.2);
         state.dragX = e.clientX; state.dragY = e.clientY;
       } else {
         const hit = hitTest(e);
