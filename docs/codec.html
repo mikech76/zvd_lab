@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVD Lab — визуальный кодек</title>
+<script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');</script>
+<style>html.embed footer{display:none}html.embed header{padding:6px 0 0;border-bottom:0}html.embed header .topbar>div:first-child{display:none}html.embed header .topbar{justify-content:flex-end}html.embed header nav{padding:6px 0 8px;border-bottom:1px solid var(--border)}html.embed main{padding-top:10px}html.embed section:first-of-type{margin-top:0}</style>
+<style>
+  :root {
+    --bg: #0e1116;
+    --card: #151b23;
+    --card2: #111821;
+    --border: #243041;
+    --text: #d7dde5;
+    --muted: #8b98a9;
+    --accent: #4ea1ff;
+    --good: #4ade80;
+    --bad: #f87171;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.55;
+    font-size: 15px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+  header { padding: 26px 0 10px; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: .2px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; color: var(--text); }
+  .sub { color: var(--muted); margin: 0 0 12px; max-width: 900px; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .lang { display: flex; gap: 6px; }
+  .lang button {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 11px; border-radius: 7px; cursor: pointer; font-size: 13px;
+  }
+  .lang button.active { border-color: var(--accent); color: var(--accent); }
+  nav { display: flex; gap: 14px; flex-wrap: wrap; padding: 12px 0; font-size: 13px; }
+  nav a { color: var(--muted); }
+  nav a:hover { color: var(--accent); }
+  main { padding: 10px 0 60px; }
+  section { margin: 30px 0; scroll-margin-top: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; margin: 14px 0;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--border); background: var(--card2);
+  }
+  .pill.good { color: var(--good); border-color: #1f5135; }
+  .pill.bad { color: var(--bad); border-color: #5a2323; }
+  .pill.warn { color: var(--warn); border-color: #5a4a1f; }
+  .statrow { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0; }
+  .stat { background: var(--card2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; min-width: 110px; }
+  .stat .v { font-size: 17px; font-weight: 600; }
+  .stat .k { font-size: 11.5px; color: var(--muted); }
+  label { font-size: 13px; color: var(--muted); display: block; margin: 8px 0 4px; }
+  textarea, input[type=text], select {
+    width: 100%; background: var(--card2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+  }
+  textarea { min-height: 90px; resize: vertical; }
+  input[type=file] { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  input[type=range] { width: 100%; }
+  button.btn {
+    background: #1b3a5c; color: #dbeafe; border: 1px solid #2c5a8a;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13.5px; margin: 6px 8px 0 0;
+  }
+  button.btn:hover { background: #214970; }
+  button.btn.secondary { background: var(--card2); color: var(--text); border-color: var(--border); }
+  button.btn:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text); }
+  canvas { max-width: 100%; display: block; }
+  .canvasbox {
+    background: #0a0d12; border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px; overflow: auto; max-height: 460px;
+  }
+  .canvasbox canvas { image-rendering: pixelated; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  thead th { color: var(--muted); font-weight: 500; }
+  .chart-card { background: var(--card2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; }
+  .chart-card h3 { margin: 2px 0 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
+  ul { margin: 8px 0; padding-left: 20px; }
+  li { margin: 5px 0; }
+  code { background: #0a0d12; border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 12px; }
+  .formula {
+    background: var(--card2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 12px 14px; margin: 10px 0; font-size: 13.5px;
+  }
+  .warnbox { border-left-color: var(--warn); }
+  .badbox { border-left-color: var(--bad); }
+  .goodbox { border-left-color: var(--good); }
+  footer { padding: 24px 0 40px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--border); }
+  .stack { display: flex; flex-direction: column; gap: 4px; }
+  .nowrap { white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div>
+      <h1 data-i18n="appTitle">ZVD Lab</h1>
+      <p class="sub" data-i18n="appSub"></p>
+    </div>
+    <div class="lang">
+      <button id="btnRu" type="button">RU</button>
+      <button id="btnEn" type="button">EN</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav>
+      <a href="#verdict" data-i18n="navVerdict"></a>
+      <a href="#codec" data-i18n="navCodec"></a>
+      <a href="#camera" data-i18n="navCamera"></a>
+      <a href="#bench" data-i18n="navBench"></a>
+      <a href="#variants" data-i18n="navVariants"></a>
+      <a href="#method" data-i18n="navMethod"></a>
+      <a href="#links" data-i18n="navLinks"></a>
+      <span class="pill" id="gpuStatus">…</span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. VERDICT -->
+  <section id="verdict">
+    <h2 data-i18n="verdictTitle"></h2>
+    <p class="muted" data-i18n="verdictLead"></p>
+
+    <div class="card">
+      <h3 data-i18n="claim334Title"></h3>
+      <p data-i18n="claim334Body"></p>
+      <div class="statrow">
+        <div class="stat"><div class="v mono" id="vStates334">—</div><div class="k">334 B states</div></div>
+        <div class="stat"><div class="v mono" id="vStates1mb">—</div><div class="k">1 MB states</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="claim265Title"></h3>
+      <p id="claim265Body"></p>
+      <div class="statrow">
+        <div class="stat"><div class="v mono" id="vRaw">—</div><div class="k">raw bits/px</div></div>
+        <div class="stat"><div class="v mono" id="vQr">—</div><div class="k">QR v40 @8px</div></div>
+        <div class="stat"><div class="v mono" id="vRatio">—</div><div class="k">raw / QR</div></div>
+        <div class="stat"><div class="v mono" id="vFec">—</div><div class="k">FEC3X bits/px</div></div>
+        <div class="stat"><div class="v mono" id="vFecRatio">—</div><div class="k">FEC3X / QR</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <ul class="stack">
+        <li data-i18n="verdictB1"></li>
+        <li data-i18n="verdictB2"></li>
+        <li data-i18n="verdictB3"></li>
+        <li data-i18n="verdictB4"></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. LIVE CODEC -->
+  <section id="codec">
+    <h2 data-i18n="codecTitle"></h2>
+    <p class="muted" data-i18n="codecDesc"></p>
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label for="codecText" data-i18n="codecPasteLabel"></label>
+          <textarea id="codecText" spellcheck="false"></textarea>
+          <label for="codecFile" data-i18n="codecFileLabel"></label>
+          <input type="file" id="codecFile">
+          <div class="row" style="margin-top:8px">
+            <label class="checks" style="margin:0"><input type="checkbox" id="codecFec"> <span data-i18n="codecFec"></span></label>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnEncode" type="button" data-i18n="codecEncode"></button>
+            <button class="btn secondary" id="btnDecode" type="button" data-i18n="codecDecode"></button>
+            <button class="btn secondary" id="btnClear" type="button" data-i18n="codecClear"></button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <span class="pill" id="codecBadge" data-i18n="badgeIdle"></span>
+            <span class="small muted" id="codecMsg"></span>
+          </div>
+          <div class="statrow">
+            <div class="stat"><div class="v mono" id="statBytes">—</div><div class="k" data-i18n="codecBytes"></div></div>
+            <div class="stat"><div class="v mono" id="statTiles">—</div><div class="k" data-i18n="codecTiles"></div></div>
+            <div class="stat"><div class="v mono" id="statBits">—</div><div class="k" data-i18n="codecBitsPx"></div></div>
+          </div>
+        </div>
+        <div>
+          <label data-i18n="codecPreview"></label>
+          <div class="canvasbox"><canvas id="codecCanvas" width="480" height="320"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CAMERA LAB -->
+  <section id="camera">
+    <h2 data-i18n="cameraTitle"></h2>
+    <p class="muted" data-i18n="cameraDesc"></p>
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label for="cameraText" data-i18n="cameraPayloadLabel"></label>
+          <textarea id="cameraText" spellcheck="false"></textarea>
+          <label><span data-i18n="cameraBlur"></span>: <span class="mono" id="camBlurVal">0</span></label>
+          <input type="range" id="camBlur" min="0" max="3" step="1" value="0">
+          <label><span data-i18n="cameraNoise"></span>: <span class="mono" id="camNoiseVal">0</span></label>
+          <input type="range" id="camNoise" min="0" max="30" step="5" value="0">
+          <label for="camScale" data-i18n="cameraScale"></label>
+          <select id="camScale">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="4">4</option>
+          </select>
+          <div class="row" style="margin-top:8px">
+            <label class="checks" style="margin:0"><input type="checkbox" id="camPersp"> <span data-i18n="cameraPersp"></span></label>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnCamera" type="button" data-i18n="cameraRun"></button>
+          </div>
+          <div class="statrow">
+            <div class="stat"><div class="v mono" id="camErr">—</div><div class="k" data-i18n="cameraErr"></div></div>
+            <div class="stat"><div class="v mono" id="camWrong">—</div><div class="k" data-i18n="cameraTilesWrong"></div></div>
+          </div>
+          <p class="small muted" data-i18n="cameraNote"></p>
+        </div>
+        <div>
+          <div class="canvasbox"><canvas id="cameraCanvas" width="480" height="320"></canvas></div>
+          <p class="small muted" id="camMsg"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. BENCHMARKS -->
+  <section id="bench">
+    <h2 data-i18n="benchTitle"></h2>
+    <p class="muted" data-i18n="benchDesc"></p>
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label data-i18n="benchSizeLabel"></label>
+          <div class="checks" id="benchSizes"></div>
+          <label style="margin-top:12px" data-i18n="benchTypeLabel"></label>
+          <div class="checks" id="benchTypes"></div>
+          <div class="row" style="margin-top:10px">
+            <label class="checks" style="margin:0"><input type="checkbox" id="benchFec"> <span data-i18n="benchFecLabel"></span></label>
+          </div>
+        </div>
+        <div>
+          <button class="btn" id="btnBench" type="button" data-i18n="benchRun"></button>
+          <span class="small muted" id="benchStatus"></span>
+          <div id="stageBox" class="small mono muted" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div style="overflow:auto; margin-top:12px">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thType"></th>
+              <th data-i18n="thSize"></th>
+              <th data-i18n="thEncode"></th>
+              <th data-i18n="thDecode"></th>
+              <th data-i18n="thTiles"></th>
+              <th data-i18n="thBits"></th>
+              <th data-i18n="thExact"></th>
+            </tr>
+          </thead>
+          <tbody id="benchBody"></tbody>
+        </table>
+      </div>
+      <p class="small muted" data-i18n="benchNote"></p>
+    </div>
+
+    <div class="grid2">
+      <div class="chart-card">
+        <h3 data-i18n="chartEncodeDecode"></h3>
+        <canvas id="chartBars" width="520" height="300"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3 data-i18n="chartDensity"></h3>
+        <canvas id="chartDensity" width="520" height="300"></canvas>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-top:14px">
+      <h3 data-i18n="chartError"></h3>
+      <canvas id="chartError" width="1060" height="320"></canvas>
+    </div>
+  </section>
+
+  <!-- 5. VARIANTS (AAE) -->
+  <section id="variants">
+    <h2 data-i18n="variantsTitle"></h2>
+    <p class="muted" data-i18n="variantsDesc"></p>
+    <div class="card">
+      <div class="row">
+        <button class="btn" id="btnVariants" type="button" data-i18n="variantsRun"></button>
+        <span class="small muted" id="variantsStatus"></span>
+      </div>
+      <div style="overflow:auto; margin-top:12px">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="vthVariant"></th>
+              <th data-i18n="vthPrediction"></th>
+              <th data-i18n="vthMeasured"></th>
+              <th data-i18n="vthRatio"></th>
+              <th data-i18n="vthStatus"></th>
+              <th data-i18n="vthNotes"></th>
+            </tr>
+          </thead>
+          <tbody id="variantsBody"></tbody>
+        </table>
+      </div>
+      <p class="small muted" style="margin-top:10px">V0 baseline · V1 FEC3X · V2 16×16 · V3 base-625 packing · V4 7-symbol wildcard</p>
+    </div>
+    <div class="chart-card" style="margin-top:14px">
+      <h3 data-i18n="chartVariants"></h3>
+      <canvas id="chartVariants" width="1060" height="320"></canvas>
+    </div>
+  </section>
+
+  <!-- 6. METHOD -->
+  <section id="method">
+    <h2 data-i18n="methodTitle"></h2>
+    <div class="card" id="methodBody"></div>
+    <div class="card">
+      <h3 data-i18n="limitsTitle"></h3>
+      <ul id="limitsBody"></ul>
+    </div>
+  </section>
+
+  <!-- 6. LINKS -->
+  <section id="links">
+    <h2 data-i18n="linksTitle"></h2>
+    <div class="card">
+      <ul>
+        <li><a id="linkClaim" href="https://www.facebook.com/share/p/1Fi8Ea5wTj/" target="_blank" rel="noopener" data-i18n="linkClaim"></a></li>
+        <li><a id="linkRepo" href="https://github.com/Zavodiuk/Technology_constructor" target="_blank" rel="noopener" data-i18n="linkRepo"></a></li>
+        <li><a id="linkFile" href="https://github.com/Zavodiuk/Technology_constructor/blob/main/13.11_zvd_qr_visual_crypto_v34.hpp" target="_blank" rel="noopener" data-i18n="linkFile"></a></li>
+      </ul>
+      <p class="small muted" data-i18n="cleanRoomNote"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" data-i18n="footer"></div>
+</footer>
+
+<script type="module" src="./lib/ui.js"></script>
+</body>
+</html>

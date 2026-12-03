@@ -1,8 +1,9 @@
 # ZVD Lab
 
 Independent browser research demo that audits the «5-symbol visual codec» claim
-(8×8 tiles, 5 states, «2.65× denser than QR»). Everything is local: no npm, no
-build, no CDN, no network requests.
+(8×8 tiles, 5 states, «2.65× denser than QR») and reconstructs the 120-sector
+geodesic router V32.4. No npm, no build, no CDN. The public shell loads
+GoatCounter analytics; the demos themselves do not need it.
 
 ## Layout
 
@@ -13,7 +14,9 @@ develop/zvd_lab/
   results.tsv          ← measured variant table (V0..V4)
   GATE.md              ← result-confirmation checklist with measured numbers
   docs/
-    index.html         ← main demo (RU default, EN toggle)
+    index.html         ← tabbed shell: codec + router
+    codec.html         ← 5-symbol codec audit (RU default, EN toggle)
+    router.html        ← ZVD-120D geodesic router reconstruction
     lib/               ← tiles, codec, bench, gpu, i18n, ui
     test/selftest.html ← GPU vs CPU classifier self-test
     tools/             ← headless-check.mjs, node-test.mjs

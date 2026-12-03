@@ -1,8 +1,9 @@
-# ZVD Lab — 5-symbol visual codec (research demo)
+# ZVD Lab — visual codec and geodesic router (research demos)
 
-Self-contained audit of the claim that an 8×8 / 5-state visual codec is
-**2.65× denser than QR**. No build step, no npm, no CDN, no network at runtime.
-ES2022 modules only.
+Two self-contained browser demos: an audit of the claim that an 8×8 / 5-state
+visual codec is **2.65× denser than QR**, and a reconstruction of the 120-sector
+geodesic router V32.4. No build step, no npm, no CDN. The public shell loads
+GoatCounter analytics; the demos themselves do not need it. ES2022 modules only.
 
 ## Run
 
@@ -15,7 +16,9 @@ node tools/node-test.mjs          # 15 edge-case checks
 
 # browser demo (static server required because ES modules do not load from file://)
 python -m http.server 8000 --directory .
-# then open http://localhost:8000/          (main page)
+# then open http://localhost:8000/          (tabbed shell)
+#           http://localhost:8000/codec.html  (codec demo)
+#           http://localhost:8000/router.html (router demo)
 #           http://localhost:8000/test/selftest.html  (WebGPU vs CPU)
 ```
 
@@ -36,7 +39,9 @@ any static server works because everything is local.
 
 | File | Purpose |
 |---|---|
-| `index.html` | Single-page UI (RU default, EN toggle), canvas charts |
+| `index.html` | Tabbed shell: codec + router |
+| `codec.html` | 5-symbol codec UI (RU default, EN toggle), canvas charts |
+| `router.html` | 120-sector geodesic router reconstruction, six tabs |
 | `lib/tiles.js` | 5 canonical 8×8 patterns + `rotate90`, `patternArt` |
 | `lib/codec.js` | base-5 encode/decode, FEC3X, density math |
 | `lib/bench.js` | generators, hashing, CPU classifiers, benchmark, variants V0..V4 |

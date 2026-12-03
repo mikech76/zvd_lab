@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZVD-120D · геодезический роутер · clean-room demo</title>
+<script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');</script>
+<style>html.embed header{padding:0 0 10px;border-bottom:0}html.embed header .topbar>div:first-child{display:none}html.embed header .topbar{justify-content:flex-start}html.embed main{padding-top:0}</style>
+<style>
+  :root{
+    --bg:#0e1116; --card:#151b23; --card2:#111821; --border:#243041;
+    --text:#d7dde5; --muted:#8b98a9; --accent:#4ea1ff; --accent2:#8b5cf6;
+    --good:#4ade80; --bad:#f87171; --warn:#fbbf24; --orange:#fb923c;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(1100px 700px at 18% -10%, rgba(78,161,255,.13), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, rgba(139,92,246,.11), transparent 55%),
+      var(--bg);
+    color:var(--text); font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1240px; margin:0 auto; padding:0 20px}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)}
+  .small{font-size:12.5px}
+
+  header{padding:26px 0 14px}
+  .topbar{display:flex; justify-content:space-between; align-items:flex-start; gap:24px}
+  .eyebrow{font-size:12.5px; color:var(--muted); letter-spacing:.04em; text-transform:uppercase}
+  h1{font-size:clamp(24px,3.2vw,38px); line-height:1.12; margin:8px 0 8px; letter-spacing:-.02em}
+  .sub{max-width:840px; margin:0; color:var(--muted)}
+  .badges{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+  .pill{display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--border);
+    border-radius:999px; font-size:12px; color:var(--muted); background:rgba(21,27,35,.7); white-space:nowrap}
+  .pill.good{color:var(--good); border-color:rgba(74,222,128,.35)}
+  .pill.warn{color:var(--warn); border-color:rgba(251,191,36,.35)}
+  .pill.bad{color:var(--bad); border-color:rgba(248,113,113,.35)}
+
+  .stats{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:18px 0 8px}
+  .stat{background:linear-gradient(180deg,rgba(21,27,35,.95),rgba(17,24,33,.95));
+    border:1px solid var(--border); border-radius:12px; padding:10px 12px}
+  .stat b{display:block; font-size:19px; letter-spacing:-.01em}
+  .stat span{display:block; color:var(--muted); font-size:11.5px; margin-top:1px}
+
+  main{padding-bottom:60px}
+  .lab{display:grid; grid-template-columns:minmax(0,1.45fr) minmax(350px,.95fr); gap:16px; margin-top:16px}
+  .card{background:linear-gradient(180deg,rgba(21,27,35,.98),rgba(17,24,33,.98));
+    border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.22)}
+  .stage{padding:12px; position:relative; overflow:hidden; min-height:600px}
+  .stage-head{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:2px 4px 10px}
+  .stage-title{font-size:13px; color:var(--muted)}
+  .stage-title b{color:var(--text)}
+  .stage-tools{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+  .tool{background:rgba(255,255,255,.03); border:1px solid var(--border); color:var(--muted);
+    border-radius:8px; padding:5px 8px; font-size:12px; cursor:pointer}
+  .tool:hover{color:var(--text); border-color:#38475c}
+  .tool.on{color:var(--accent); border-color:rgba(78,161,255,.5); background:rgba(78,161,255,.08)}
+  canvas#sphereCanvas{width:100%; height:540px; display:block; border-radius:10px; cursor:grab; touch-action:none}
+  canvas#sphereCanvas:active{cursor:grabbing}
+  .hover-tip{position:absolute; pointer-events:none; padding:5px 8px; border-radius:8px; background:#0b1017ee;
+    border:1px solid var(--border); color:var(--text); font:12px/1.35 var(--mono); display:none; z-index:5; white-space:pre}
+  .stage-foot{display:flex; justify-content:space-between; gap:10px; padding:9px 4px 0; color:var(--muted); font-size:12px}
+  .legend{display:flex; gap:12px; flex-wrap:wrap}
+  .legend i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:1px}
+
+  .panel{padding:14px; min-width:0}
+  .controls{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px}
+  .controls .full{grid-column:1/-1}
+  label{display:block; font-size:11.5px; color:var(--muted); margin:0 0 4px}
+  select,input[type=text]{width:100%; background:#0d141d; border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:8px 9px; font:13px var(--mono); outline:none}
+  select:focus,input[type=text]:focus{border-color:rgba(78,161,255,.6)}
+  .row{display:flex; gap:7px}
+  .row > *{min-width:0}
+  .btn{background:linear-gradient(180deg,#1c2632,#151d27); border:1px solid #2d3c4f; color:var(--text);
+    border-radius:8px; padding:8px 10px; font-size:12.5px; cursor:pointer; white-space:nowrap}
+  .btn:hover{border-color:#41536a; background:#1b2531}
+  .btn.primary{background:linear-gradient(180deg,#1d3a5c,#15283f); border-color:#2f5f92; color:#cfe7ff}
+  .btn.primary:hover{background:linear-gradient(180deg,#254a72,#19324d)}
+  .btn.small{padding:5px 8px; font-size:11.5px}
+
+  .tabs{display:flex; gap:3px; flex-wrap:wrap; border-bottom:1px solid var(--border); margin:0 -2px 12px; padding:0 2px}
+  .tab{background:transparent; border:0; border-bottom:2px solid transparent; color:var(--muted);
+    padding:8px 9px; font-size:12.5px; cursor:pointer; border-radius:6px 6px 0 0}
+  .tab:hover{color:var(--text); background:rgba(255,255,255,.03)}
+  .tab.active{color:var(--text); border-bottom-color:var(--accent); background:rgba(78,161,255,.06)}
+  .tabpanel{display:none}
+  .tabpanel.active{display:block}
+  .tabpanel h3{font-size:14px; margin:2px 0 7px}
+  .tabpanel p{font-size:12.7px; color:var(--muted); margin:7px 0}
+  .tabpanel ul{margin:6px 0; padding-left:18px; color:var(--muted); font-size:12.5px}
+  .tabpanel li{margin:3px 0}
+
+  .kv{display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:12.5px; padding:5px 0; border-bottom:1px dashed rgba(36,48,65,.55)}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--muted)}
+  .kv b{font-family:var(--mono); font-weight:500; color:var(--text); text-align:right}
+  .kv b.good{color:var(--good)} .kv b.warn{color:var(--warn)} .kv b.bad{color:var(--bad)}
+
+  .energy{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0}
+  .energy .box{border:1px solid var(--border); border-radius:9px; padding:7px 9px; background:#0d141d}
+  .energy .box span{display:block; color:var(--muted); font-size:11px}
+  .energy .box b{font:15px var(--mono)}
+  .bar{height:6px; background:#0b1118; border-radius:999px; overflow:hidden; margin-top:5px}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .bar.o i{background:linear-gradient(90deg,var(--warn),var(--orange))}
+
+  .axes{display:grid; gap:7px; margin:10px 0 4px}
+  .axis{display:grid; grid-template-columns:28px 1fr 72px; gap:8px; align-items:center; font:12px var(--mono)}
+  .axis span{color:var(--muted)}
+  .axis .track{height:10px; background:#0b1118; border-radius:4px; position:relative; overflow:hidden; border:1px solid #1c2734}
+  .axis .track i{position:absolute; top:0; bottom:0; left:50%; width:1px; background:#314258}
+  .axis .track u{position:absolute; top:1px; bottom:1px; background:var(--accent); border-radius:3px; text-decoration:none}
+  .axis.weak b{color:var(--warn)}
+
+  .callout{border:1px solid rgba(251,191,36,.28); background:rgba(251,191,36,.06); border-radius:9px;
+    padding:8px 10px; font-size:12.3px; color:#fde9b0; margin:9px 0}
+  .callout.green{border-color:rgba(74,222,128,.28); background:rgba(74,222,128,.06); color:#c9f7d8}
+  .callout.blue{border-color:rgba(78,161,255,.28); background:rgba(78,161,255,.06); color:#cfe7ff}
+  .callout.bad{border-color:rgba(248,113,113,.28); background:rgba(248,113,113,.06); color:#ffd0d0}
+
+  .mini-canvas{width:100%; height:190px; display:block; border:1px solid var(--border); border-radius:9px; background:#0b1118; margin-top:8px}
+  .grid-canvas{width:100%; height:360px; display:block; border:1px solid var(--border); border-radius:9px; background:#0b1118; margin-top:8px}
+
+  .cards3{display:grid; grid-template-columns:1fr; gap:8px; margin-top:8px}
+  .peer{border:1px solid var(--border); border-radius:9px; padding:8px 10px; background:#0d141d}
+  .peer .t{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+  .peer .v{font:13px var(--mono); margin-top:2px}
+  .peer.primary{border-color:rgba(78,161,255,.45)}
+  .peer.neighbor{border-color:rgba(74,222,128,.35)}
+  .peer.antipode{border-color:rgba(244,114,182,.4)}
+
+  .bench-out{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0}
+  .bench-out .box{border:1px solid var(--border); border-radius:9px; padding:8px 10px; background:#0d141d}
+  .bench-out .box span{display:block; font-size:11px; color:var(--muted)}
+  .bench-out .box b{font:16px var(--mono)}
+
+  .note{margin-top:16px; padding:16px 18px}
+  .note h2{font-size:16px; margin:0 0 6px}
+  .note p{font-size:13px; color:var(--muted); margin:6px 0}
+  .note .cols{display:grid; grid-template-columns:1.2fr .8fr; gap:18px}
+  .src{font:11.5px var(--mono); color:var(--muted); overflow-wrap:anywhere}
+
+  @media (max-width:1050px){
+    .lab{grid-template-columns:1fr}
+    .stage{min-height:0}
+    canvas#sphereCanvas{height:480px}
+  }
+  @media (max-width:760px){
+    .topbar{flex-direction:column}
+    .badges{justify-content:flex-start}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .controls{grid-template-columns:1fr}
+    .note .cols{grid-template-columns:1fr}
+    canvas#sphereCanvas{height:400px}
+  }
+  @media (max-width:480px){
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .wrap{padding:0 14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap topbar">
+    <div>
+      <div class="eyebrow"><a href="./index.html">← ZVD Lab</a> · clean-room reconstruction · 2026-12-03</div>
+      <h1>ZVD-120D: геодезический роутер</h1>
+      <p class="sub">334-байтовый моно́лит → 120 секторов сферы → 16 оболочек → шард
+        <span class="mono">S000/R00</span>. Это слой адресации и локальности, а не компрессор.
+        Ниже — интерактивная реконструкция по формулам из <span class="mono">13.11_zvd_spherical_router_v32.hpp</span>.</p>
+    </div>
+    <div class="badges">
+      <span class="pill good">V32.4-C20</span>
+      <span class="pill warn">не компрессор</span>
+      <span class="pill bad">6 из 120 секторов на 100 моно́литах</span>
+      <span class="pill">код автора не исполнялся</span>
+    </div>
+  </div>
+  <div class="wrap stats">
+    <div class="stat"><b>120</b><span>секторов сферы</span></div>
+    <div class="stat"><b>60 / 60</b><span>CODE / DATA</span></div>
+    <div class="stat"><b>16</b><span>оболочек</span></div>
+    <div class="stat"><b>3</b><span>степень графа</span></div>
+    <div class="stat"><b>334 B</b><span>моно́лит</span></div>
+    <div class="stat"><b>5 × 16</b><span>каталогов в поиске</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="lab">
+    <section class="card stage" id="stage">
+      <div class="stage-head">
+        <div class="stage-title"><b>120-узловая сфера Фибоначчи</b> · Q15 · degree 3</div>
+        <div class="stage-tools">
+          <button class="tool on" id="tgEdges">рёбра</button>
+          <button class="tool" id="tgLabels">подписи</button>
+          <button class="tool on" id="tgRotate">вращение</button>
+          <button class="tool" id="tgSub">субъячейки</button>
+          <button class="tool" id="btnReset">сброс</button>
+        </div>
+      </div>
+      <canvas id="sphereCanvas"></canvas>
+      <div class="hover-tip" id="hoverTip"></div>
+      <div class="stage-foot">
+        <div class="legend">
+          <span><i style="background:#4ea1ff"></i>CODE</span>
+          <span><i style="background:#fb923c"></i>DATA</span>
+          <span><i style="background:#4ade80"></i>petal</span>
+          <span><i style="background:#f472b6"></i>реплики</span>
+          <span><i style="background:#f87171"></i>эффективные 6</span>
+        </div>
+        <div>drag · wheel · click</div>
+      </div>
+    </section>
+
+    <aside class="card panel">
+      <div class="controls">
+        <div>
+          <label for="domain">Домен</label>
+          <select id="domain">
+            <option value="AUTO">AUTO — по энергии</option>
+            <option value="CODE">CODE — секторы 0..59</option>
+            <option value="DATA">DATA — секторы 60..119</option>
+          </select>
+        </div>
+        <div>
+          <label for="preset">Пресет моно́лита</label>
+          <select id="preset">
+            <option value="balanced">balanced — оба слоя</option>
+            <option value="face">face-heavy — CODE</option>
+            <option value="vertex">vertex-heavy — DATA</option>
+            <option value="sine">sine — плавный</option>
+            <option value="random">random — шум</option>
+          </select>
+        </div>
+        <div class="full">
+          <label for="rootHash">root_hash64 (hex)</label>
+          <div class="row">
+            <input id="rootHash" type="text" spellcheck="false" value="9e3779b97f4a7c15">
+            <button class="btn" id="btnHash" title="Случайный root_hash64">↻</button>
+          </div>
+        </div>
+        <div class="full">
+          <div class="row">
+            <button class="btn primary" id="btnMono" style="flex:1">Новый моно́лит</button>
+            <button class="btn" id="btnQuery" style="flex:1">Случайный запрос</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="sphere" role="tab">Сфера</button>
+        <button class="tab" data-tab="route" role="tab">Маршрут</button>
+        <button class="tab" data-tab="shards" role="tab">Шарды</button>
+        <button class="tab" data-tab="search" role="tab">Поиск</button>
+        <button class="tab" data-tab="replication" role="tab">Репликация</button>
+        <button class="tab" data-tab="bench" role="tab">Замер</button>
+      </div>
+
+      <div class="tabpanel active" id="panel-sphere">
+        <h3>Что на сфере</h3>
+        <p>60 северных точек Фибоначчи и 60 точных антиподов. Рёбра — degree-3
+          граф: цикл по спирали + антиподальная хорда, затем 2-opt по близости.
+          Синие узлы — CODE, оранжевые — DATA. Красные пунктирные кольца —
+          6 секторов, в которые попали 100 случайных моно́литов.</p>
+        <div id="sectorInfo"></div>
+        <div class="callout blue">Клик по узлу фиксирует сектор для вкладки «Шарды».
+          Повторный клик по пустому месту снимает выбор.</div>
+        <div class="kv"><span>рёбер в графе</span><b id="edgeCount">—</b></div>
+        <div class="kv"><span>степени</span><b id="degreeInfo">—</b></div>
+        <div class="kv"><span>связность полушарий</span><b class="good">BFS ok</b></div>
+      </div>
+
+      <div class="tabpanel" id="panel-route">
+        <h3>Маршрут моно́лита</h3>
+        <p>500 пятиричных значений каждого слоя сворачиваются в трёхмерный
+          вектор. Домен выбирается по сумме модулей, оболочка — младшие 4 бита
+          XOR половин root_hash64.</p>
+        <div id="routeOut"></div>
+        <canvas class="mini-canvas" id="pentadCanvas"></canvas>
+        <p class="small">Верх — <span class="mono">face_packed</span>, низ —
+          <span class="mono">vertex_packed</span>. Цвет: синий −2, голубой −1,
+          тёмный 0, оранжевый +1, красный +2.</p>
+      </div>
+
+      <div class="tabpanel" id="panel-shards">
+        <h3>Шарды Sxxx / Rxx</h3>
+        <p>120 секторов × 16 оболочек. Каждый сектор — 12×10 сетка; внутри
+          каждого сектора 16 полосок оболочек. Белая рамка — выбранный сектор,
+          зелёная — petal, розовая — реплики.</p>
+        <canvas class="grid-canvas" id="shardCanvas"></canvas>
+        <div id="shardInfo"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn small" id="btnClearSel">снять выбор</button>
+        </div>
+      </div>
+
+      <div class="tabpanel" id="panel-search">
+        <h3>Поиск по лепестку</h3>
+        <p>Запрос маршрутизируется, затем берётся базовый сектор, три его
+          соседа и сектор после переворота слабейшей оси. Это 5 секторов;
+          для каждого проверяются 16 оболочек.</p>
+        <div class="row" style="margin:8px 0">
+          <button class="btn primary" id="btnSearch" style="flex:1">Пересчитать поиск</button>
+        </div>
+        <canvas class="grid-canvas" id="searchCanvas"></canvas>
+        <div id="searchInfo"></div>
+        <div class="callout">80 каталогов вместо 1920 — это сокращение
+          пространства поиска, а не гарантия ускорения. Внутри шарда всё ещё
+          может быть много ячеек.</div>
+      </div>
+
+      <div class="tabpanel" id="panel-replication">
+        <h3>Репликация</h3>
+        <p>Роутер возвращает двух партнёров: первого соседа по графу и
+          антипод. Сама политика копирования — вне этого файла; здесь показано,
+          куда легли бы три копии при синхронной репликации.</p>
+        <div id="replOut"></div>
+        <div class="callout">Три копии в разных секторах переживают потерю
+          одного узла, но не дают консенсуса. Для записи нужен внешний
+          координатор или кворум.</div>
+      </div>
+
+      <div class="tabpanel" id="panel-bench">
+        <h3>Замер JS-модели</h3>
+        <p>2000 маршрутов по 500 пятиричных шагов. Это стоимость модели в
+          браузере, а не C++-бенчмарк автора и не сравнение с nested codec.</p>
+        <div class="row" style="margin:8px 0">
+          <button class="btn primary" id="btnBench" style="flex:1">Прогнать 2000 маршрутов</button>
+        </div>
+        <div class="bench-out" id="benchOut"></div>
+        <canvas class="mini-canvas" id="benchCanvas" style="height:170px"></canvas>
+      </div>
+    </aside>
+  </div>
+
+  <section class="card note">
+    <div class="cols">
+      <div>
+        <h2>Что здесь на самом деле</h2>
+        <p><b>Не компрессор.</b> 334-байтовый моно́лит — это корневой
+          отпечаток: два слоя по 500 пятиричных значений. Данные лежат в
+          слотах nested codec, а не в этих 334 байтах. Роутер только выбирает
+          сектор, оболочку и каталог шарда.</p>
+        <p><b>Не «120 измерений».</b> 120 — число секторов. Маршрут сворачивает
+          500 значений в трёхмерный вектор Q15 и выбирает ближайший узел.
+          «Слабейшая ось» — это ось с минимальной проекцией, её переворот даёт
+          дополнительный сектор для поиска.</p>
+        <p><b>Вырождение маршрута.</b> В исходнике все три знака
+          <span class="mono">((i*13+7)%2)</span>,
+          <span class="mono">((i*29+11)%2)</span>,
+          <span class="mono">((i*47+19)%2)</span> — это одна и та же функция
+          чётности: все коэффициенты и смещения нечётные. Поэтому
+          <span class="mono">x = y = z</span> для любого моно́лита. Вектор
+          всегда лежит на диагонали, и базовый сектор выбирается только по
+          домену и знаку суммы, а не по содержимому. На 100 случайных
+          моно́литах модель использует 6 секторов из 120: по три на домен
+          (диагональ +, диагональ −, нулевой fallback) плюс probe-сектор.
+          Это главная находка разбора, а не особенность демо.</p>
+        <p><b>Полезная идея.</b> LSH-подобная адресация: 5×16 каталогов вместо
+          120×16. Насколько это быстрее — зависит от hit rate лепестка,
+          размера шардов и распределения данных. Это надо мерить на реальном
+          корпусе, а не на 600 синтетических ячейках.</p>
+      </div>
+      <div>
+        <h2>Границы демо</h2>
+        <p>Это чистая реконструкция по формулам и константам исходника.
+          Код автора не исполнялся, C++ не собирался. Граф пересобран как
+          degree-3: цикл по спирали + антиподальная хорда, затем 2-opt по
+          близости. Автор использует mutual top-3 + жадное добивание, поэтому
+          конкретные рёбра могут отличаться.</p>
+        <p>Поиск на вкладке «Поиск» модельный: scores считаются в JS, а не
+          реальным `zvd_storage_search_by_vector`. Цель искусственно помещена
+          в petal, чтобы показать маршрут; это не измерение hit rate.</p>
+        <p class="src">Источник: Zavodiuk/Technology_constructor,
+          <span class="mono">13.11_zvd_spherical_router_v32.hpp</span> (27 023 B,
+          718 строк). Дата разбора: 2026-12-03.</p>
+        <p><a href="./index.html">← Вернуться к аудиту кодека</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const HEMI = 60, SECTORS = 120, SHELLS = 16, DEGREE = 3;
+  const TAU = Math.PI * 2;
+  const Q = 32767;
+  const FACE_COLORS = ['#1d4ed8', '#3b82f6', '#223044', '#fb923c', '#ef4444'];
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function toQ15(v) {
+    v = clamp(v, -0.99997, 0.99997);
+    return Math.round(v * Q);
+  }
+  function dotQ(a, b) {
+    return a.qx * b.qx + a.qy * b.qy + a.qz * b.qz;
+  }
+  function pad(n, w) { return String(n).padStart(w, '0'); }
+  function hex64(v) { return v.toString(16).padStart(16, '0'); }
+  function randomHash() {
+    const a = Math.floor(Math.random() * 0x100000000) >>> 0;
+    const b = Math.floor(Math.random() * 0x100000000) >>> 0;
+    return (BigInt(a) << 32n) | BigInt(b);
+  }
+  function parseHash(s) {
+    const clean = String(s).trim().replace(/^0x/i, '').replace(/[^0-9a-f]/gi, '');
+    if (!clean) return 0n;
+    return BigInt('0x' + clean.slice(0, 16)) & 0xffffffffffffffffn;
+  }
+  function lcg(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+  function fmtQ(v) { return (v / Q).toFixed(4); }
+
+  // ---------- sphere ----------
+  function buildSphere() {
+    const nodes = [];
+    for (let i = 0; i < HEMI; i++) {
+      const z = 1 - (i + 0.5) / HEMI;
+      const r = Math.sqrt(Math.max(0, 1 - z * z));
+      const th = 2.3999632297286533 * i;
+      nodes.push({ x: r * Math.cos(th), y: r * Math.sin(th), z, id: i, hemi: 0 });
+    }
+    for (let i = 0; i < HEMI; i++) {
+      const n = nodes[i];
+      nodes.push({ x: -n.x, y: -n.y, z: -n.z, id: HEMI + i, hemi: 1 });
+    }
+    for (const n of nodes) {
+      n.qx = toQ15(n.x); n.qy = toQ15(n.y); n.qz = toQ15(n.z);
+    }
+    return nodes;
+  }
+
+  function buildAdjacency(nodes) {
+    const adj = Array.from({ length: SECTORS }, () => []);
+    const has = (a, b) => adj[a].includes(b);
+    const add = (a, b) => {
+      if (a === b || has(a, b) || adj[a].length >= DEGREE || adj[b].length >= DEGREE) return false;
+      adj[a].push(b); adj[b].push(a); return true;
+    };
+    const d2 = (a, b) => {
+      const dx = nodes[a].x - nodes[b].x;
+      const dy = nodes[a].y - nodes[b].y;
+      const dz = nodes[a].z - nodes[b].z;
+      return dx * dx + dy * dy + dz * dz;
+    };
+    for (let h = 0; h < 2; h++) {
+      const ids = [];
+      for (let k = 0; k < HEMI; k++) ids.push(h * HEMI + k);
+      // 3-regular base: cycle along the Fibonacci spiral + antipodal chord.
+      for (let k = 0; k < HEMI; k++) {
+        add(ids[k], ids[(k + 1) % HEMI]);
+        add(ids[k], ids[(k + 30) % HEMI]);
+      }
+      const connected = () => {
+        const seen = new Set([ids[0]]);
+        const stack = [ids[0]];
+        while (stack.length) {
+          const i = stack.pop();
+          for (const j of adj[i]) if (!seen.has(j)) { seen.add(j); stack.push(j); }
+        }
+        return seen.size === HEMI;
+      };
+      // 2-opt: swap two edges when the new pair is shorter. Degrees stay 3.
+      for (let iter = 0; iter < 6000; iter++) {
+        const es = [];
+        for (const i of ids) for (const j of adj[i]) if (i < j) es.push([i, j]);
+        const e1 = es[(Math.random() * es.length) | 0];
+        const e2 = es[(Math.random() * es.length) | 0];
+        const [a, b] = e1, [c, d] = e2;
+        if (a === c || a === d || b === c || b === d) continue;
+        const options = [[a, c, b, d], [a, d, b, c]];
+        for (const [x, y, z, w] of options) {
+          if (x === y || z === w) continue;
+          if (has(x, y) || has(z, w)) continue;
+          const oldLen = d2(a, b) + d2(c, d);
+          const newLen = d2(x, y) + d2(z, w);
+          if (newLen >= oldLen) continue;
+          adj[a] = adj[a].filter(v => v !== b);
+          adj[b] = adj[b].filter(v => v !== a);
+          adj[c] = adj[c].filter(v => v !== d);
+          adj[d] = adj[d].filter(v => v !== c);
+          adj[x].push(y); adj[y].push(x);
+          adj[z].push(w); adj[w].push(z);
+          if (!connected()) {
+            adj[x] = adj[x].filter(v => v !== y);
+            adj[y] = adj[y].filter(v => v !== x);
+            adj[z] = adj[z].filter(v => v !== w);
+            adj[w] = adj[w].filter(v => v !== z);
+            adj[a].push(b); adj[b].push(a);
+            adj[c].push(d); adj[d].push(c);
+            continue;
+          }
+          break;
+        }
+      }
+    }
+    return adj;
+  }
+
+  function nearestNode(qx, qy, qz, domain) {
+    const start = domain === 'CODE' ? 0 : HEMI;
+    let best = start, bestDot = -Infinity;
+    for (let k = 0; k < HEMI; k++) {
+      const i = start + k;
+      const d = qx * nodes[i].qx + qy * nodes[i].qy + qz * nodes[i].qz;
+      if (d > bestDot) { bestDot = d; best = i; }
+    }
+    return best;
+  }
+
+  // ---------- packing ----------
+  function packLayer(pentads) {
+    const out = new Uint8Array(167);
+    for (let k = 0; k < 166; k++) {
+      const a = clamp(pentads[3 * k], -2, 2) + 2;
+      const b = clamp(pentads[3 * k + 1], -2, 2) + 2;
+      const c = clamp(pentads[3 * k + 2], -2, 2) + 2;
+      out[k] = a + 5 * b + 25 * c;
+    }
+    const a = clamp(pentads[498], -2, 2) + 2;
+    const b = clamp(pentads[499], -2, 2) + 2;
+    out[166] = a + 5 * b;
+    return out;
+  }
+
+  function unpackLayer(packed) {
+    const out = new Int8Array(500);
+    for (let k = 0; k < 166; k++) {
+      const code = packed[k];
+      const a = code % 5;
+      const b = Math.floor(code / 5) % 5;
+      const c = Math.floor(code / 25) % 5;
+      out[3 * k] = a - 2;
+      out[3 * k + 1] = b - 2;
+      out[3 * k + 2] = c - 2;
+    }
+    const code = packed[166];
+    out[498] = (code % 5) - 2;
+    out[499] = (Math.floor(code / 5) % 5) - 2;
+    return out;
+  }
+
+  function makePentads(preset, seed) {
+    const f = new Int8Array(500);
+    const v = new Int8Array(500);
+    const rnd = lcg(seed);
+    for (let i = 0; i < 500; i++) {
+      if (preset === 'face') {
+        f[i] = (i % 2 === 0) ? 2 : -2;
+        v[i] = 0;
+      } else if (preset === 'vertex') {
+        f[i] = 0;
+        v[i] = (i % 2 === 0) ? 2 : -2;
+      } else if (preset === 'sine') {
+        f[i] = clamp(Math.round(2 * Math.sin(i * 0.071 + seed * 0.37)), -2, 2);
+        v[i] = clamp(Math.round(2 * Math.cos(i * 0.053 + seed * 0.19)), -2, 2);
+      } else if (preset === 'random') {
+        f[i] = Math.floor(rnd() * 5) - 2;
+        v[i] = Math.floor(rnd() * 5) - 2;
+      } else {
+        f[i] = ((i * 13 + seed * 7) % 5) - 2;
+        v[i] = ((i * 7 + seed * 3 + 2) % 5) - 2;
+      }
+    }
+    return { f, v };
+  }
+
+  function makeMono(preset, seed) {
+    const { f, v } = makePentads(preset, seed);
+    return {
+      facePacked: packLayer(f),
+      vertexPacked: packLayer(v),
+      face: f,
+      vertex: v,
+      faceEnergy: f.reduce((a, x) => a + Math.abs(x), 0),
+      vertexEnergy: v.reduce((a, x) => a + Math.abs(x), 0),
+    };
+  }
+
+  // ---------- routing ----------
+  function routeMono(facePacked, vertexPacked, domainMode, rootHash) {
+    const f = unpackLayer(facePacked);
+    const v = unpackLayer(vertexPacked);
+    let faceEnergy = 0, vertexEnergy = 0;
+    for (let i = 0; i < 500; i++) {
+      faceEnergy += Math.abs(f[i]);
+      vertexEnergy += Math.abs(v[i]);
+    }
+    let domain = domainMode;
+    if (domain === 'AUTO') domain = faceEnergy >= vertexEnergy ? 'CODE' : 'DATA';
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i < 500; i++) {
+      const term = domain === 'CODE' ? f[i] - v[i] : f[i] + v[i];
+      const sx = ((i * 13 + 7) % 2 === 0) ? 1 : -1;
+      const sy = ((i * 29 + 11) % 2 === 0) ? 1 : -1;
+      const sz = ((i * 47 + 19) % 2 === 0) ? 1 : -1;
+      x += sx * term; y += sy * term; z += sz * term;
+    }
+    const maxAbs = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+    let qx, qy, qz;
+    if (maxAbs === 0) { qx = Q; qy = 0; qz = 0; }
+    else { qx = toQ15(x / maxAbs); qy = toQ15(y / maxAbs); qz = toQ15(z / maxAbs); }
+    let weakest = 0;
+    let minAbs = Math.abs(qx);
+    const ay = Math.abs(qy), az = Math.abs(qz);
+    if (ay < minAbs) { minAbs = ay; weakest = 1; }
+    if (az < minAbs) { minAbs = az; weakest = 2; }
+    const sector = nearestNode(qx, qy, qz, domain);
+    const shell = Number((rootHash ^ (rootHash >> 32n)) & 15n);
+    return {
+      f, v, faceEnergy, vertexEnergy, domain, qx, qy, qz, weakest,
+      sumX: x, sumY: y, sumZ: z,
+      degenerate: x === y && y === z,
+      fallback: maxAbs === 0,
+      sector, shell, shard: `S${pad(sector, 3)}/R${pad(shell, 2)}`
+    };
+  }
+
+  // ---------- state ----------
+  const nodes = buildSphere();
+  const adj = buildAdjacency(nodes);
+  const edges = [];
+  for (let i = 0; i < SECTORS; i++) for (const j of adj[i]) if (i < j) edges.push([i, j]);
+
+  const effectiveSectors = (() => {
+    const set = new Set();
+    for (let i = 0; i < 100; i++) {
+      const m = makeMono('random', 1000 + i);
+      const r = routeMono(m.facePacked, m.vertexPacked, 'AUTO', BigInt(i));
+      set.add(r.sector);
+    }
+    return [...set].sort((a, b) => a - b);
+  })();
+
+  const state = {
+    preset: 'balanced',
+    seed: 7,
+    domainMode: 'AUTO',
+    rootHash: 0x9e3779b97f4a7c15n,
+    mono: null,
+    route: null,
+    manualSector: null,
+    hover: null,
+    tab: 'sphere',
+    showEdges: true,
+    showLabels: false,
+    showSub: false,
+    autoRotate: true,
+    rotX: -0.18,
+    rotY: 0.55,
+    zoom: 1,
+    query: null,
+    querySeed: 12345,
+    search: null,
+    dragging: false,
+    dragX: 0,
+    dragY: 0,
+    moved: 0,
+    proj: [],
+    time: 0,
+    bench: null,
+    effectiveSectors,
+    stars: Array.from({ length: 110 }, () => ({
+      x: Math.random(), y: Math.random(),
+      r: 0.4 + Math.random() * 1.4,
+      a: 0.10 + Math.random() * 0.35,
+      p: Math.random() * TAU
+    }))
+  };
+
+  function selectedSector() {
+    return state.manualSector !== null ? state.manualSector : (state.route ? state.route.sector : 0);
+  }
+  function peersOf(sector) {
+    return [adj[sector][0], (sector + HEMI) % SECTORS];
+  }
+  function petalOf(route) {
+    const base = route.sector;
+    const set = [base, ...adj[base]];
+    let qx = route.qx, qy = route.qy, qz = route.qz;
+    if (route.weakest === 0) qx = -qx;
+    else if (route.weakest === 1) qy = -qy;
+    else qz = -qz;
+    const flip = nearestNode(qx, qy, qz, route.domain);
+    set.push(flip);
+    return [...new Set(set)];
+  }
+
+  function newMono(seed) {
+    state.seed = seed;
+    state.mono = makeMono(state.preset, seed);
+    state.manualSector = null;
+    state.search = null;
+    state.route = routeMono(state.mono.facePacked, state.mono.vertexPacked, state.domainMode, state.rootHash);
+    updateAll();
+    if (state.tab === 'search') newQuery(state.querySeed);
+  }
+
+  function newQuery(seed) {
+    state.querySeed = seed;
+    state.query = makeMono('random', seed);
+    const rr = routeMono(state.query.facePacked, state.query.vertexPacked, 'AUTO', 0n);
+    state.search = computeSearch(rr);
+    if (state.tab === 'search') drawSearch();
+    updateReplication();
+  }
+
+  // ---------- search model ----------
+  function computeSearch(queryRoute) {
+    const petal = petalOf(queryRoute);
+    const targetSector = petal[1 + (state.querySeed % Math.max(1, petal.length - 1))] ?? petal[0];
+    const targetShell = (state.querySeed * 7 + 3) % SHELLS;
+    const cells = [];
+    for (const s of petal) {
+      for (let sh = 0; sh < SHELLS; sh++) {
+        const n = nodes[s];
+        const d = (queryRoute.qx * n.qx + queryRoute.qy * n.qy + queryRoute.qz * n.qz) / (Q * Q);
+        let score = 0.5 + 0.5 * d + 0.08 * Math.sin(s * 0.7 + sh * 1.3 + state.querySeed * 0.01);
+        if (s === targetSector && sh === targetShell) score = 0.99;
+        cells.push({ s, sh, score: clamp(score, 0, 1) });
+      }
+    }
+    const best = cells.reduce((a, b) => (b.score > a.score ? b : a), cells[0]);
+    return { queryRoute, petal, targetSector, targetShell, cells, best, scanned: cells.length };
+  }
+
+  // ---------- canvas helpers ----------
+  function setupCanvas(canvas) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(10, rect.width);
+    const h = Math.max(10, rect.height);
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw; canvas.height = ph;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // ---------- sphere render ----------
+  const sphereCanvas = $('#sphereCanvas');
+  const hoverTip = $('#hoverTip');
+
+  function rotatePoint(p) {
+    const cy = Math.cos(state.rotY), sy = Math.sin(state.rotY);
+    let x = p.x * cy - p.z * sy;
+    let z = p.x * sy + p.z * cy;
+    const cx = Math.cos(state.rotX), sx = Math.sin(state.rotX);
+    let y = p.y * cx - z * sx;
+    const z2 = p.y * sx + z * cx;
+    return { x, y, z: z2 };
+  }
+
+  function projectNode(p, w, h) {
+    const r = rotatePoint(p);
+    const R = Math.min(w, h) * 0.355 * state.zoom;
+    const f = 2.8;
+    const persp = f / (f - r.z);
+    return {
+      x: w / 2 + r.x * R * persp,
+      y: h / 2 + r.y * R * persp,
+      z: r.z,
+      s: persp
+    };
+  }
+
+  function drawSphere() {
+    const { ctx, w, h } = setupCanvas(sphereCanvas);
+    const t = state.time;
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    bg.addColorStop(0, '#101721');
+    bg.addColorStop(0.55, '#0c1118');
+    bg.addColorStop(1, '#080c11');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    for (const s of state.stars) {
+      const a = s.a * (0.65 + 0.35 * Math.sin(t * 0.0011 + s.p));
+      ctx.fillStyle = `rgba(180,205,235,${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.r, 0, TAU);
+      ctx.fill();
+    }
+
+    const R = Math.min(w, h) * 0.355 * state.zoom;
+    const searchMode = state.tab === 'search' && state.search;
+    const activeRoute = searchMode ? state.search.queryRoute : state.route;
+    const sel = searchMode ? state.search.queryRoute.sector : selectedSector();
+    const selShell = activeRoute ? activeRoute.shell : 0;
+    const petal = searchMode ? state.search.petal : (state.route ? petalOf(state.route) : []);
+    const peers = peersOf(sel);
+
+    // 16 shell rings
+    for (let sh = 0; sh < SHELLS; sh++) {
+      const rr = R * (0.52 + 0.48 * sh / (SHELLS - 1));
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, rr, 0, TAU);
+      ctx.strokeStyle = sh === selShell ? 'rgba(251,191,36,.22)' : 'rgba(120,160,210,.035)';
+      ctx.lineWidth = sh === selShell ? 1.4 : 0.7;
+      ctx.setLineDash(sh === selShell ? [4, 5] : []);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    state.proj = nodes.map(n => projectNode(n, w, h));
+
+    if (state.showEdges) {
+      const order = edges.slice().sort((a, b) => {
+        const za = (state.proj[a[0]].z + state.proj[a[1]].z) / 2;
+        const zb = (state.proj[b[0]].z + state.proj[b[1]].z) / 2;
+        return za - zb;
+      });
+      for (const [a, b] of order) {
+        const pa = state.proj[a], pb = state.proj[b];
+        const depth = (pa.z + pb.z) / 2;
+        const alpha = 0.06 + 0.20 * (0.5 + 0.5 * depth);
+        ctx.strokeStyle = (a < HEMI)
+          ? `rgba(78,161,255,${alpha})`
+          : `rgba(251,146,60,${alpha})`;
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      }
+    }
+
+    // replication curves
+    if (activeRoute) {
+      const baseP = state.proj[sel];
+      for (const peer of peers) {
+        const pp = state.proj[peer];
+        if (!pp) continue;
+        const dx = pp.x - baseP.x, dy = pp.y - baseP.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const cx = (baseP.x + pp.x) / 2 - dy / len * 38;
+        const cy = (baseP.y + pp.y) / 2 + dx / len * 38;
+        ctx.beginPath();
+        ctx.moveTo(baseP.x, baseP.y);
+        ctx.quadraticCurveTo(cx, cy, pp.x, pp.y);
+        ctx.strokeStyle = (peer === (sel + HEMI) % SECTORS)
+          ? 'rgba(244,114,182,.42)'
+          : 'rgba(74,222,128,.34)';
+        ctx.lineWidth = state.tab === 'replication' ? 1.8 : 1.0;
+        ctx.setLineDash([5, 5]);
+        ctx.lineDashOffset = -t * 0.025;
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // petal links
+    if (state.tab === 'search' && state.search) {
+      const baseP = state.proj[state.search.queryRoute.sector];
+      for (const p of state.search.petal) {
+        if (p === state.search.queryRoute.sector) continue;
+        const pp = state.proj[p];
+        ctx.beginPath();
+        ctx.moveTo(baseP.x, baseP.y);
+        ctx.lineTo(pp.x, pp.y);
+        ctx.strokeStyle = 'rgba(74,222,128,.25)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // nodes back to front
+    const order = nodes.map((n, i) => i).sort((a, b) => state.proj[a].z - state.proj[b].z);
+    for (const i of order) {
+      const p = state.proj[i];
+      const n = nodes[i];
+      const isSel = i === sel;
+      const isHover = i === state.hover;
+      const isPetal = petal.includes(i);
+      const isPeer = peers.includes(i);
+      const baseColor = i < HEMI ? '#4ea1ff' : '#fb923c';
+      let color = baseColor;
+      if (isPetal) color = '#4ade80';
+      if (isPeer) color = '#f472b6';
+      if (isSel) color = '#ffffff';
+
+      const rr = (isSel ? 5.2 : isHover ? 4.4 : isPetal || isPeer ? 4.2 : 3.1) * p.s;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rr, 0, TAU);
+      ctx.fillStyle = color;
+      ctx.shadowBlur = isSel ? 18 : (isPetal || isPeer ? 12 : 5);
+      ctx.shadowColor = color;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      if (isSel) {
+        const pulse = 8 + 3 * Math.sin(t * 0.006);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, pulse, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,255,255,.45)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      if (isPetal && !isSel) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rr + 3.5, 0, TAU);
+        ctx.strokeStyle = 'rgba(74,222,128,.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      if (isPeer && !isSel) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rr + 4.5, 0, TAU);
+        ctx.strokeStyle = 'rgba(244,114,182,.5)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // effective sectors from 100 random monoliths
+    for (const s of state.effectiveSectors) {
+      if (s === sel || petal.includes(s) || peers.includes(s)) continue;
+      const p = state.proj[s];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 6.5, 0, TAU);
+      ctx.strokeStyle = 'rgba(248,113,113,.5)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // subcell satellites
+    if (state.showSub && state.route) {
+      const base = nodes[sel];
+      const p0 = state.proj[sel];
+      const dirs = [
+        [1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]
+      ];
+      for (let k = 0; k < 12; k++) {
+        const a = k * TAU / 12 + 0.2;
+        dirs.push([Math.cos(a) * 0.7, Math.sin(a) * 0.7, ((k % 3) - 1) * 0.55]);
+      }
+      for (const d of dirs) {
+        const len = Math.hypot(d[0], d[1], d[2]) || 1;
+        const pos = {
+          x: base.x + d[0] / len * 0.075,
+          y: base.y + d[1] / len * 0.075,
+          z: base.z + d[2] / len * 0.075
+        };
+        const nlen = Math.hypot(pos.x, pos.y, pos.z) || 1;
+        pos.x /= nlen; pos.y /= nlen; pos.z /= nlen;
+        const pp = projectNode(pos, w, h);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(pp.x, pp.y);
+        ctx.strokeStyle = 'rgba(255,255,255,.12)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, 1.5, 0, TAU);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fill();
+      }
+    }
+
+    // labels
+    if (state.showLabels || state.tab === 'shards' || state.tab === 'search') {
+      ctx.font = '11px ui-monospace, SFMono-Regular, Consolas, monospace';
+      ctx.textBaseline = 'middle';
+      const labels = new Set([sel, ...peers, ...petal, ...[state.hover].filter(x => x !== null)]);
+      for (const i of labels) {
+        const p = state.proj[i];
+        const txt = `S${pad(i, 3)}`;
+        const tw = ctx.measureText(txt).width;
+        const lx = p.x + 8, ly = p.y - 9;
+        ctx.fillStyle = 'rgba(8,12,17,.78)';
+        roundRect(ctx, lx - 3, ly - 8, tw + 6, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = i === sel ? '#fff' : (i < HEMI ? '#9ec9ff' : '#ffc38a');
+        ctx.fillText(txt, lx, ly);
+      }
+    }
+
+    // hub label
+    ctx.font = '11px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.fillStyle = 'rgba(139,152,169,.72)';
+    ctx.fillText(`shell ${selShell}/15 · ${activeRoute ? activeRoute.shard : ''}`, 12, h - 14);
+  }
+
+  function animate(now) {
+    state.time = now;
+    if (state.autoRotate && !state.dragging) state.rotY += 0.0022;
+    drawSphere();
+    requestAnimationFrame(animate);
+  }
+
+  // ---------- route panel ----------
+  function updateRoutePanel() {
+    const r = state.route;
+    if (!r) return;
+    const total = Math.max(1, r.faceEnergy + r.vertexEnergy);
+    const fw = Math.round(100 * r.faceEnergy / total);
+    const axisName = ['X', 'Y', 'Z'][r.weakest];
+    const axisVal = [r.qx, r.qy, r.qz][r.weakest];
+    const maxAbs = Math.max(Math.abs(r.qx), Math.abs(r.qy), Math.abs(r.qz), 1);
+    const bar = (v) => {
+      const pct = Math.abs(v) / maxAbs * 50;
+      const left = v >= 0 ? 50 : 50 - pct;
+      return `<div class="track"><i></i><u style="left:${left}%;width:${pct}%"></u></div>`;
+    };
+    $('#routeOut').innerHTML = `
+      <div class="energy">
+        <div class="box"><span>face_energy</span><b>${r.faceEnergy}</b><div class="bar"><i style="width:${fw}%"></i></div></div>
+        <div class="box"><span>vertex_energy</span><b>${r.vertexEnergy}</b><div class="bar o"><i style="width:${100 - fw}%"></i></div></div>
+      </div>
+      <div class="kv"><span>domain</span><b class="${r.domain === 'CODE' ? 'good' : 'warn'}">${r.domain}${state.domainMode === 'AUTO' ? ' (auto)' : ''}</b></div>
+      <div class="kv"><span>sum x / y / z</span><b>${r.sumX} / ${r.sumY} / ${r.sumZ}</b></div>
+      <div class="axes">
+        <div class="axis ${r.weakest === 0 ? 'weak' : ''}"><span>X</span>${bar(r.qx)}<b>${fmtQ(r.qx)}</b></div>
+        <div class="axis ${r.weakest === 1 ? 'weak' : ''}"><span>Y</span>${bar(r.qy)}<b>${fmtQ(r.qy)}</b></div>
+        <div class="axis ${r.weakest === 2 ? 'weak' : ''}"><span>Z</span>${bar(r.qz)}<b>${fmtQ(r.qz)}</b></div>
+      </div>
+      ${r.degenerate ? `<div class="callout bad"><b>Вырождение маршрута.</b>
+        Все три суммы равны: <span class="mono">x = y = z</span>. Это не случайность:
+        коэффициенты 13, 29, 47 и смещения 7, 11, 19 нечётные, поэтому все три
+        знака всегда совпадают. Вектор всегда лежит на диагонали
+        <span class="mono">(±1, ±1, ±1)</span>, и базовый сектор зависит только
+        от домена и знака суммы, а не от содержимого. 120 секторов почти не
+        используются.</div>` : ''}
+      ${r.fallback ? `<div class="callout bad"><b>Нулевая сумма.</b>
+        <span class="mono">max_abs = 0</span>, сработал fallback
+        <span class="mono">qx = 32767</span>. Это тоже не зависит от данных.</div>` : ''}
+      <div class="kv"><span>weakest axis</span><b class="warn">${axisName} = ${fmtQ(axisVal)}</b></div>
+      <div class="kv"><span>sector</span><b>S${pad(r.sector, 3)} · ${r.sector < HEMI ? 'CODE' : 'DATA'}</b></div>
+      <div class="kv"><span>shell</span><b>R${pad(r.shell, 2)}</b></div>
+      <div class="kv"><span>shard path</span><b>${r.shard}</b></div>
+      <div class="kv"><span>root_hash64</span><b>${hex64(state.rootHash)}</b></div>
+      <div class="callout">Оболочка — это <b>${r.shell}</b> из 16: младшие 4 бита
+        <span class="mono">(h ^ (h &gt;&gt; 32))</span>. Это слой хранения, не радиус сферы.</div>
+    `;
+    drawPentads();
+  }
+
+  function drawPentads() {
+    const canvas = $('#pentadCanvas');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = '#0b1118';
+    ctx.fillRect(0, 0, w, h);
+    const labelW = 52;
+    const cols = 50, rows = 10;
+    const cellW = (w - labelW - 10) / cols;
+    const cellH = (h - 28) / (rows * 2);
+    const blocks = [
+      { name: 'face', data: state.route.f },
+      { name: 'vertex', data: state.route.v }
+    ];
+    ctx.font = '10px ui-monospace, Consolas, monospace';
+    ctx.textBaseline = 'middle';
+    blocks.forEach((b, bi) => {
+      const y0 = 8 + bi * (rows * cellH + 6);
+      ctx.fillStyle = '#8b98a9';
+      ctx.fillText(b.name, 6, y0 + rows * cellH / 2);
+      for (let i = 0; i < 500; i++) {
+        const c = i % cols, r = Math.floor(i / cols);
+        const v = b.data[i];
+        ctx.fillStyle = FACE_COLORS[v + 2];
+        ctx.fillRect(labelW + c * cellW, y0 + r * cellH, Math.max(1, cellW - 0.8), Math.max(1, cellH - 0.8));
+      }
+    });
+  }
+
+  // ---------- shard panel ----------
+  function drawShards() {
+    const canvas = $('#shardCanvas');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = '#0b1118';
+    ctx.fillRect(0, 0, w, h);
+    const left = 34, top = 24, bottom = 26;
+    const cw = (w - left - 8) / 12;
+    const ch = (h - top - bottom) / 10;
+    const sel = selectedSector();
+    const peers = peersOf(sel);
+    const petal = state.route ? petalOf(state.route) : [];
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.textBaseline = 'top';
+    for (let s = 0; s < SECTORS; s++) {
+      const c = s % 12, r = Math.floor(s / 12);
+      const x = left + c * cw, y = top + r * ch;
+      const isCode = s < HEMI;
+      ctx.fillStyle = isCode ? 'rgba(78,161,255,.075)' : 'rgba(251,146,60,.075)';
+      ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.05)';
+      ctx.strokeRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
+      ctx.fillStyle = isCode ? 'rgba(158,201,255,.75)' : 'rgba(255,195,138,.75)';
+      ctx.fillText(String(s), x + 3, y + 2);
+      const barsW = cw - 8;
+      const bw = barsW / SHELLS;
+      for (let sh = 0; sh < SHELLS; sh++) {
+        const occ = 0.22 + 0.78 * Math.abs(Math.sin(s * 12.9898 + sh * 78.233));
+        const bh = Math.max(2, (ch - 17) * occ);
+        const bx = x + 4 + sh * bw;
+        const by = y + ch - 4 - bh;
+        ctx.fillStyle = sh === (state.route ? state.route.shell : 0)
+          ? 'rgba(251,191,36,.85)'
+          : (isCode ? `rgba(78,161,255,${0.18 + 0.5 * occ})` : `rgba(251,146,60,${0.18 + 0.5 * occ})`);
+        ctx.fillRect(bx, by, Math.max(0.8, bw - 0.7), bh);
+      }
+      if (petal.includes(s)) {
+        ctx.strokeStyle = 'rgba(74,222,128,.5)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 2.5, y + 2.5, cw - 5, ch - 5);
+      }
+      if (peers.includes(s)) {
+        ctx.strokeStyle = 'rgba(244,114,182,.55)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(x + 3.5, y + 3.5, cw - 7, ch - 7);
+        ctx.setLineDash([]);
+      }
+      if (s === sel) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2);
+      }
+    }
+    ctx.fillStyle = '#8b98a9';
+    ctx.font = '10px ui-monospace, Consolas, monospace';
+    ctx.fillText('12 × 10 секторов · 16 полосок = оболочки · белая рамка = выбор', left, h - 16);
+    updateShardInfo();
+  }
+
+  function updateShardInfo() {
+    const s = selectedSector();
+    const r = state.route;
+    const peers = peersOf(s);
+    const manual = state.manualSector !== null;
+    $('#shardInfo').innerHTML = `
+      <div class="kv"><span>сектор</span><b>S${pad(s, 3)} · ${s < HEMI ? 'CODE' : 'DATA'}</b></div>
+      <div class="kv"><span>выбор</span><b>${manual ? 'вручную' : 'из маршрута'}</b></div>
+      <div class="kv"><span>оболочка</span><b>R${pad(r ? r.shell : 0, 2)}</b></div>
+      <div class="kv"><span>путь</span><b>S${pad(s, 3)}/R${pad(r ? r.shell : 0, 2)}</b></div>
+      <div class="kv"><span>сосед</span><b>S${pad(peers[0], 3)}</b></div>
+      <div class="kv"><span>антипод</span><b>S${pad(peers[1], 3)}</b></div>
+      <div class="kv"><span>степень</span><b>${adj[s].length}</b></div>
+      <div class="kv"><span>соседи</span><b>${adj[s].map(x => 'S' + pad(x, 3)).join(' · ')}</b></div>
+    `;
+  }
+
+  // ---------- search panel ----------
+  function drawSearch() {
+    if (!state.search) return;
+    const canvas = $('#searchCanvas');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = '#0b1118';
+    ctx.fillRect(0, 0, w, h);
+    const left = 46, top = 28, bottom = 24;
+    const cols = state.search.petal.length;
+    const cw = (w - left - 10) / cols;
+    const ch = (h - top - bottom) / SHELLS;
+    ctx.font = '10px ui-monospace, Consolas, monospace';
+    ctx.textBaseline = 'middle';
+    for (let c = 0; c < cols; c++) {
+      const s = state.search.petal[c];
+      ctx.fillStyle = s < HEMI ? '#9ec9ff' : '#ffc38a';
+      ctx.textAlign = 'center';
+      ctx.fillText(`S${pad(s, 3)}`, left + c * cw + cw / 2, 13);
+    }
+    ctx.textAlign = 'right';
+    for (let sh = 0; sh < SHELLS; sh++) {
+      ctx.fillStyle = 'rgba(139,152,169,.7)';
+      ctx.fillText(`R${pad(sh, 2)}`, left - 5, top + sh * ch + ch / 2);
+    }
+    for (let c = 0; c < cols; c++) {
+      for (let sh = 0; sh < SHELLS; sh++) {
+        const cell = state.search.cells.find(x => x.s === state.search.petal[c] && x.sh === sh);
+        const score = cell ? cell.score : 0;
+        const x = left + c * cw, y = top + sh * ch;
+        const green = Math.round(60 + 180 * score);
+        ctx.fillStyle = `rgba(${30 + 20 * score},${green},${110 + 40 * score},${0.16 + 0.74 * score})`;
+        ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+        if (state.search.best.s === state.search.petal[c] && state.search.best.sh === sh) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
+        }
+      }
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8b98a9';
+    ctx.font = '10px ui-monospace, Consolas, monospace';
+    ctx.fillText('5 секторов × 16 оболочек = 80 проверок; белая рамка — лучший score', left, h - 13);
+    const s = state.search;
+    $('#searchInfo').innerHTML = `
+      <div class="kv"><span>запрос → сектор</span><b>S${pad(s.queryRoute.sector, 3)} · ${s.queryRoute.domain}</b></div>
+      <div class="kv"><span>petal</span><b>${s.petal.map(x => 'S' + pad(x, 3)).join(' · ')}</b></div>
+      <div class="kv"><span>цель</span><b>S${pad(s.targetSector, 3)} / R${pad(s.targetShell, 2)}</b></div>
+      <div class="kv"><span>лучший</span><b class="good">S${pad(s.best.s, 3)} / R${pad(s.best.sh, 2)} · ${s.best.score.toFixed(3)}</b></div>
+      <div class="kv"><span>проверено</span><b>${s.scanned} каталогов</b></div>
+    `;
+  }
+
+  // ---------- replication ----------
+  function updateReplication() {
+    const s = selectedSector();
+    const peers = peersOf(s);
+    const sh = state.route ? state.route.shell : 0;
+    const path = (x) => `S${pad(x, 3)}/R${pad(sh, 2)}`;
+    $('#replOut').innerHTML = `
+      <div class="cards3">
+        <div class="peer primary"><div class="t">primary</div><div class="v">${path(s)}</div></div>
+        <div class="peer neighbor"><div class="t">neighbor · adj[0]</div><div class="v">${path(peers[0])}</div></div>
+        <div class="peer antipode"><div class="t">antipode · +60 mod 120</div><div class="v">${path(peers[1])}</div></div>
+      </div>
+      <div class="kv" style="margin-top:8px"><span>всего копий</span><b>3</b></div>
+      <div class="kv"><span>отказ одного сектора</span><b class="good">2 из 3 живы</b></div>
+      <div class="kv"><span>кворум</span><b class="warn">нет в этом файле</b></div>
+    `;
+  }
+
+  // ---------- bench ----------
+  function runBench() {
+    const count = 2000;
+    const pool = [];
+    for (let i = 0; i < 64; i++) pool.push(makeMono('random', 1000 + i));
+    const hist = new Uint32Array(SECTORS);
+    let code = 0, data = 0;
+    const t0 = performance.now();
+    for (let i = 0; i < count; i++) {
+      const m = pool[i % pool.length];
+      const r = routeMono(m.facePacked, m.vertexPacked, 'AUTO', BigInt(i) * 0x9e3779b97f4a7c15n);
+      hist[r.sector]++;
+      if (r.domain === 'CODE') code++; else data++;
+    }
+    const ms = performance.now() - t0;
+    state.bench = { count, ms, hist, code, data };
+    const us = ms * 1000 / count;
+    $('#benchOut').innerHTML = `
+      <div class="box"><span>всего</span><b>${ms.toFixed(1)} ms</b></div>
+      <div class="box"><span>на маршрут</span><b>${us.toFixed(1)} µs</b></div>
+      <div class="box"><span>маршрутов/с</span><b>${Math.round(count / (ms / 1000)).toLocaleString('ru-RU')}</b></div>
+      <div class="box"><span>CODE / DATA</span><b>${code} / ${data}</b></div>
+    `;
+    drawBench();
+  }
+
+  function drawBench() {
+    const canvas = $('#benchCanvas');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = '#0b1118';
+    ctx.fillRect(0, 0, w, h);
+    if (!state.bench) {
+      ctx.fillStyle = '#8b98a9';
+      ctx.font = '11px ui-monospace, Consolas, monospace';
+      ctx.fillText('нажмите «Прогнать 2000 маршрутов»', 12, h / 2);
+      return;
+    }
+    const hist = state.bench.hist;
+    const max = Math.max(1, ...hist);
+    const padL = 30, padB = 18;
+    const bw = (w - padL - 8) / SECTORS;
+    for (let s = 0; s < SECTORS; s++) {
+      const bh = (h - padB - 10) * hist[s] / max;
+      ctx.fillStyle = s < HEMI ? 'rgba(78,161,255,.8)' : 'rgba(251,146,60,.8)';
+      ctx.fillRect(padL + s * bw, h - padB - bh, Math.max(1, bw - 0.8), bh);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.15)';
+    ctx.beginPath(); ctx.moveTo(padL, 8); ctx.lineTo(padL, h - padB); ctx.stroke();
+    ctx.fillStyle = '#8b98a9';
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.fillText(String(max), 2, 14);
+    ctx.fillText('0', 16, h - padB + 12);
+    ctx.fillText('sector 0', padL, h - 4);
+    ctx.fillText('119', w - 24, h - 4);
+  }
+
+  // ---------- update all ----------
+  function updateAll() {
+    updateRoutePanel();
+    updateShardInfo();
+    drawShards();
+    updateReplication();
+    updateSectorInfo();
+    if (state.tab === 'search' && state.search) drawSearch();
+  }
+
+  function updateSectorInfo() {
+    const s = selectedSector();
+    const n = nodes[s];
+    $('#sectorInfo').innerHTML = `
+      <div class="kv"><span>выбранный сектор</span><b>S${pad(s, 3)} · ${s < HEMI ? 'CODE' : 'DATA'}</b></div>
+      <div class="kv"><span>Q15</span><b>${n.qx}, ${n.qy}, ${n.qz}</b></div>
+      <div class="kv"><span>соседи</span><b>${adj[s].map(x => 'S' + pad(x, 3)).join(' · ')}</b></div>
+      <div class="kv"><span>оболочка маршрута</span><b>R${pad(state.route ? state.route.shell : 0, 2)}</b></div>
+    `;
+    $('#edgeCount').textContent = edges.length + ' (degree 3 × 120 / 2)';
+    const deg = adj.map(a => a.length);
+    const min = Math.min(...deg), max = Math.max(...deg);
+    $('#degreeInfo').textContent = `${min}..${max} (цель 3)`;
+  }
+
+  // ---------- events ----------
+  function setTab(name) {
+    const btn = $$('.tab').find(b => b.dataset.tab === name);
+    if (!btn) return;
+    state.tab = name;
+    $$('.tab').forEach(b => b.classList.toggle('active', b === btn));
+    $$('.tabpanel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    if (name === 'search') {
+      if (!state.search) newQuery(state.querySeed);
+      drawSearch();
+    }
+    if (name === 'bench') {
+      if (!state.bench) runBench();
+      else drawBench();
+    }
+    if (name === 'shards') drawShards();
+  }
+
+  function bind() {
+    $('#preset').addEventListener('change', (e) => {
+      state.preset = e.target.value;
+      newMono(state.seed + 1);
+    });
+    $('#domain').addEventListener('change', (e) => {
+      state.domainMode = e.target.value;
+      state.manualSector = null;
+      state.search = null;
+      state.route = routeMono(state.mono.facePacked, state.mono.vertexPacked, state.domainMode, state.rootHash);
+      updateAll();
+      if (state.tab === 'search') newQuery(state.querySeed);
+    });
+    $('#rootHash').addEventListener('change', (e) => {
+      state.rootHash = parseHash(e.target.value);
+      e.target.value = hex64(state.rootHash);
+      state.route = routeMono(state.mono.facePacked, state.mono.vertexPacked, state.domainMode, state.rootHash);
+      updateAll();
+    });
+    $('#btnHash').addEventListener('click', () => {
+      state.rootHash = randomHash();
+      $('#rootHash').value = hex64(state.rootHash);
+      state.route = routeMono(state.mono.facePacked, state.mono.vertexPacked, state.domainMode, state.rootHash);
+      updateAll();
+    });
+    $('#btnMono').addEventListener('click', () => newMono((state.seed + 17) >>> 0));
+    $('#btnQuery').addEventListener('click', () => newQuery((state.querySeed * 1103515245 + 12345) >>> 0));
+
+    $$('.tab').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    $('#btnSearch').addEventListener('click', () => newQuery((state.querySeed * 1664525 + 1013904223) >>> 0));
+    $('#btnBench').addEventListener('click', runBench);
+    $('#btnClearSel').addEventListener('click', () => {
+      state.manualSector = null;
+      updateAll();
+    });
+
+    $('#tgEdges').addEventListener('click', (e) => {
+      state.showEdges = !state.showEdges;
+      e.currentTarget.classList.toggle('on', state.showEdges);
+    });
+    $('#tgLabels').addEventListener('click', (e) => {
+      state.showLabels = !state.showLabels;
+      e.currentTarget.classList.toggle('on', state.showLabels);
+    });
+    $('#tgRotate').addEventListener('click', (e) => {
+      state.autoRotate = !state.autoRotate;
+      e.currentTarget.classList.toggle('on', state.autoRotate);
+    });
+    $('#tgSub').addEventListener('click', (e) => {
+      state.showSub = !state.showSub;
+      e.currentTarget.classList.toggle('on', state.showSub);
+    });
+    $('#btnReset').addEventListener('click', () => {
+      state.rotX = -0.18; state.rotY = 0.55; state.zoom = 1;
+    });
+
+    // sphere pointer
+    const cv = sphereCanvas;
+    cv.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      state.dragX = e.clientX; state.dragY = e.clientY;
+      state.moved = 0;
+      cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (state.dragging) {
+        const dx = e.clientX - state.dragX;
+        const dy = e.clientY - state.dragY;
+        state.moved += Math.abs(dx) + Math.abs(dy);
+        state.rotY += dx * 0.006;
+        state.rotX = clamp(state.rotX + dy * 0.005, -1.2, 1.2);
+        state.dragX = e.clientX; state.dragY = e.clientY;
+      } else {
+        const hit = hitTest(e);
+        if (hit !== state.hover) {
+          state.hover = hit;
+          if (hit === null) {
+            hoverTip.style.display = 'none';
+          } else {
+            const n = nodes[hit];
+            hoverTip.textContent = `S${pad(hit, 3)} · ${hit < HEMI ? 'CODE' : 'DATA'}\nQ15 ${n.qx}, ${n.qy}, ${n.qz}\ndeg ${adj[hit].length}`;
+            const rect = sphereCanvas.getBoundingClientRect();
+            hoverTip.style.left = (e.clientX - rect.left + 12) + 'px';
+            hoverTip.style.top = (e.clientY - rect.top + 12) + 'px';
+            hoverTip.style.display = 'block';
+          }
+        } else if (hit !== null) {
+          const rect = sphereCanvas.getBoundingClientRect();
+          hoverTip.style.left = (e.clientX - rect.left + 12) + 'px';
+          hoverTip.style.top = (e.clientY - rect.top + 12) + 'px';
+        }
+      }
+    });
+    const endDrag = (e) => {
+      if (!state.dragging) return;
+      state.dragging = false;
+      if (state.moved < 5) {
+        const hit = hitTest(e);
+        state.manualSector = hit;
+        updateAll();
+      }
+    };
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', () => { state.dragging = false; });
+    cv.addEventListener('pointerleave', () => {
+      hoverTip.style.display = 'none';
+      state.hover = null;
+    });
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.zoom = clamp(state.zoom * (e.deltaY > 0 ? 0.93 : 1.07), 0.6, 2.3);
+    }, { passive: false });
+
+    // shard canvas click
+    const shardCanvas = $('#shardCanvas');
+    shardCanvas.addEventListener('click', (e) => {
+      const rect = shardCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const left = 34, top = 24, bottom = 26;
+      const cw = (rect.width - left - 8) / 12;
+      const ch = (rect.height - top - bottom) / 10;
+      const c = Math.floor((x - left) / cw);
+      const r = Math.floor((y - top) / ch);
+      if (c >= 0 && c < 12 && r >= 0 && r < 10) {
+        state.manualSector = r * 12 + c;
+        updateAll();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      drawShards();
+      drawPentads();
+      drawSearch();
+      drawBench();
+    });
+
+    const initial = location.hash.replace('#', '');
+    if (['sphere', 'route', 'shards', 'search', 'replication', 'bench'].includes(initial)) {
+      setTab(initial);
+    }
+    window.addEventListener('hashchange', () => {
+      const name = location.hash.replace('#', '');
+      if (['sphere', 'route', 'shards', 'search', 'replication', 'bench'].includes(name)) setTab(name);
+    });
+  }
+
+  function hitTest(e) {
+    const rect = sphereCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    let best = null, bestD = 16 * 16;
+    for (let i = 0; i < state.proj.length; i++) {
+      const p = state.proj[i];
+      const dx = p.x - x, dy = p.y - y;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  // ---------- init ----------
+  state.mono = makeMono(state.preset, state.seed);
+  state.route = routeMono(state.mono.facePacked, state.mono.vertexPacked, state.domainMode, state.rootHash);
+  newQuery(777);
+  bind();
+  updateAll();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
